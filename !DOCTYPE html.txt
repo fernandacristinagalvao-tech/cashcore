@@ -1,0 +1,1809 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CashCore — Controle Financeiro Inteligente</title>
+    <!-- Tailwind CSS para estilização responsiva e moderna -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Fontes Inter e JetBrains Mono para estética fintech tecnológica -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+    <!-- Chart.js para gráficos interativos -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <!-- Lucide Icons para ícones vetoriais limpos -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #090d16;
+            color: #f1f5f9;
+            background-image: 
+                radial-gradient(circle at 15% 0%, rgba(16, 185, 129, 0.08) 0%, transparent 35%),
+                radial-gradient(circle at 85% 10%, rgba(6, 182, 212, 0.08) 0%, transparent 35%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-emerald-500/30 selection:text-emerald-200">
+
+    <!-- CABEÇALHO SUPERIOR -->
+    <header class="sticky top-0 z-40 bg-slate-950/80 backdrop-blur-md border-b border-slate-800/80">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+            <!-- Marca CashCore -->
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-400 to-cyan-500 flex items-center justify-center text-slate-950 font-extrabold shadow-lg shadow-emerald-500/20">
+                    <i data-lucide="cpu" class="w-5 h-5 stroke-[2.5]"></i>
+                </div>
+                <div>
+                    <span class="font-extrabold text-lg tracking-tight text-white">Cash<span class="text-emerald-400">Core</span></span>
+                    <span class="hidden sm:inline-block ml-2 px-2 py-0.5 rounded text-[10px] font-mono font-semibold bg-slate-900 text-cyan-400 border border-slate-800">GLOBAL v2.0</span>
+                </div>
+            </div>
+
+            <!-- Controles Superiores: Seletor de Idioma Internacional, Seletor de Mês e Ações -->
+            <div class="flex items-center gap-2">
+                <!-- Seletor Global de Idiomas (PT / EN / ES / FR / IT) -->
+                <div class="flex items-center bg-slate-900 border border-slate-800 rounded-xl p-1" title="Selecionar idioma / Select language">
+                    <button type="button" onclick="setLanguage('pt')" id="lang-btn-pt" class="px-2 py-1 rounded-lg text-[11px] font-mono font-bold transition-all bg-emerald-500 text-slate-950">PT</button>
+                    <button type="button" onclick="setLanguage('en')" id="lang-btn-en" class="px-2 py-1 rounded-lg text-[11px] font-mono font-bold transition-all text-slate-400 hover:text-white">EN</button>
+                    <button type="button" onclick="setLanguage('es')" id="lang-btn-es" class="px-2 py-1 rounded-lg text-[11px] font-mono font-bold transition-all text-slate-400 hover:text-white">ES</button>
+                    <button type="button" onclick="setLanguage('fr')" id="lang-btn-fr" class="px-2 py-1 rounded-lg text-[11px] font-mono font-bold transition-all text-slate-400 hover:text-white">FR</button>
+                    <button type="button" onclick="setLanguage('it')" id="lang-btn-it" class="px-2 py-1 rounded-lg text-[11px] font-mono font-bold transition-all text-slate-400 hover:text-white">IT</button>
+                </div>
+
+                <div id="header-controls" class="hidden items-center gap-2">
+                    <!-- Botão Modo Privacidade (Olhinho) -->
+                    <button onclick="togglePrivacyMode()" id="btn-privacy-toggle" title="Ocultar ou exibir valores monetários" class="p-2 rounded-xl text-xs font-medium bg-slate-900 border border-slate-800 text-slate-300 hover:text-cyan-400 hover:border-cyan-500/40 transition-all flex items-center justify-center">
+                        <i data-lucide="eye" id="privacy-icon" class="w-4 h-4"></i>
+                    </button>
+
+                    <!-- Filtro de Mês/Ano -->
+                    <div class="flex items-center bg-slate-900 border border-slate-800 rounded-xl px-2.5 py-1.5">
+                        <i data-lucide="calendar" class="w-4 h-4 text-cyan-400 mr-2 hidden sm:block"></i>
+                        <input type="month" id="month-filter" onchange="renderDashboard()" title="Filtrar por mês e ano" class="bg-transparent text-xs sm:text-sm font-medium text-slate-200 focus:outline-none">
+                        <button onclick="clearMonthFilter()" id="btn-all-months" title="Ver todos os meses" class="ml-1.5 text-[11px] font-semibold text-slate-400 hover:text-cyan-400 px-1.5 py-0.5 rounded bg-slate-800/80 transition-colors" data-i18n="all_months">
+                            Todos
+                        </button>
+                    </div>
+
+                    <!-- Exportar CSV -->
+                    <button onclick="exportToCSV()" title="Exportar dados em CSV" class="p-2 sm:px-3 sm:py-2 rounded-xl text-xs font-medium bg-slate-900 border border-slate-800 text-slate-300 hover:text-cyan-400 hover:border-cyan-500/40 transition-all flex items-center gap-1.5">
+                        <i data-lucide="download" class="w-4 h-4"></i>
+                        <span class="hidden md:inline" data-i18n="export_btn">Exportar</span>
+                    </button>
+
+                    <!-- Restaurar Exemplo -->
+                    <button onclick="askResetToDemo()" title="Carregar dados de exemplo" class="p-2 sm:px-3 sm:py-2 rounded-xl text-xs font-medium bg-slate-900 border border-slate-800 text-slate-300 hover:text-emerald-400 hover:border-emerald-500/40 transition-all flex items-center gap-1.5">
+                        <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                        <span class="hidden lg:inline" data-i18n="demo_btn">Exemplo</span>
+                    </button>
+
+                    <!-- Limpar Tudo -->
+                    <button onclick="askClearAll()" title="Zerar todos os dados" class="p-2 sm:px-3 sm:py-2 rounded-xl text-xs font-medium bg-slate-900 border border-slate-800 text-rose-400 hover:bg-rose-500/10 hover:border-rose-500/40 transition-all flex items-center gap-1.5">
+                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        <span class="hidden lg:inline" data-i18n="clear_btn">Limpar</span>
+                    </button>
+
+                    <!-- Sair da Conta -->
+                    <button onclick="handleLogout()" title="Encerrar sessão com segurança" class="p-2 sm:px-3 sm:py-2 rounded-xl text-xs font-semibold bg-slate-900 border border-slate-800 text-slate-300 hover:text-amber-400 hover:border-amber-500/40 transition-all flex items-center gap-1.5">
+                        <i data-lucide="log-out" class="w-4 h-4"></i>
+                        <span class="hidden sm:inline" data-i18n="logout_btn">Sair</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- PORTAL DE AUTENTICAÇÃO, MANUAL PRÉ-CADASTRO E SEGURANÇA -->
+    <section id="auth-portal" class="flex-1 flex items-center justify-center px-4 py-8">
+        <div class="max-w-4xl w-full grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+
+            <!-- COLUNA ESQUERDA: MANUAL DO USUÁRIO ANTES DO CADASTRO (5 colunas) -->
+            <div class="lg:col-span-5 bg-slate-900/75 backdrop-blur-md border border-slate-800 rounded-3xl p-6 sm:p-7 flex flex-col justify-between relative overflow-hidden">
+                <div class="space-y-5 relative z-10">
+                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-[11px] font-mono font-bold uppercase tracking-wider bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                        <i data-lucide="book-open" class="w-3.5 h-3.5"></i>
+                        <span data-i18n="manual_badge">Manual de Uso & Segurança</span>
+                    </div>
+
+                    <div>
+                        <h2 class="text-xl font-extrabold text-white tracking-tight" data-i18n="manual_title">Como funciona o CashCore?</h2>
+                        <p class="text-xs text-slate-400 mt-1.5 leading-relaxed" data-i18n="manual_subtitle">
+                            Leia estas instruções rápidas antes de solicitar seu acesso ao sistema financeiro.
+                        </p>
+                    </div>
+
+                    <!-- Passos do Manual -->
+                    <div class="space-y-3.5">
+                        <div class="bg-slate-950/80 border border-slate-800/90 rounded-2xl p-3.5 flex gap-3">
+                            <div class="w-7 h-7 rounded-lg bg-cyan-500/15 text-cyan-400 font-mono font-bold text-xs flex items-center justify-center shrink-0">01</div>
+                            <div>
+                                <h3 class="text-xs font-bold text-white" data-i18n="step1_title">Solicitação & Identificação</h3>
+                                <p class="text-[11px] text-slate-400 mt-0.5 leading-relaxed" data-i18n="step1_desc">
+                                    Preencha seu nome, e-mail, senha forte e informe quem indicou ou o motivo de uso.
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="bg-slate-950/80 border border-slate-800/90 rounded-2xl p-3.5 flex gap-3">
+                            <div class="w-7 h-7 rounded-lg bg-amber-500/15 text-amber-400 font-mono font-bold text-xs flex items-center justify-center shrink-0">02</div>
+                            <div>
+                                <h3 class="text-xs font-bold text-white" data-i18n="step2_title">Aprovação Manual da Criadora</h3>
+                                <p class="text-[11px] text-slate-400 mt-0.5 leading-relaxed" data-i18n="step2_desc">
+                                    Para blindar o sistema contra invasões, cada novo perfil passa pela análise manual da administradora antes de liberar o painel.
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="bg-slate-950/80 border border-slate-800/90 rounded-2xl p-3.5 flex gap-3">
+                            <div class="w-7 h-7 rounded-lg bg-emerald-500/15 text-emerald-400 font-mono font-bold text-xs flex items-center justify-center shrink-0">03</div>
+                            <div>
+                                <h3 class="text-xs font-bold text-white" data-i18n="step3_title">Gestão Inteligente & Cofrinho</h3>
+                                <p class="text-[11px] text-slate-400 mt-0.5 leading-relaxed" data-i18n="step3_desc">
+                                    Após aprovado, controle receitas, despesas fixas, metas de economia e oculte valores com um clique.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Aviso de Idiomas e Alcance -->
+                <div class="mt-6 pt-4 border-t border-slate-800/80 flex items-center gap-2.5 text-[11px] text-slate-400">
+                    <i data-lucide="globe" class="w-4 h-4 text-cyan-400 shrink-0"></i>
+                    <span data-i18n="manual_footer">Disponível em Português, English, Español, Français e Italiano no topo da tela.</span>
+                </div>
+            </div>
+
+            <!-- COLUNA DIREITA: CARD DE ENTRADA / CADASTRO (7 colunas) -->
+            <div class="lg:col-span-7 bg-slate-900/90 backdrop-blur-md border border-slate-800 rounded-3xl p-6 sm:p-8 shadow-2xl relative overflow-hidden flex flex-col justify-center">
+                <!-- Brilhos decorativos sutis -->
+                <div class="absolute -top-20 -right-20 w-44 h-44 bg-emerald-500/10 rounded-full blur-2xl pointer-events-none"></div>
+                <div class="absolute -bottom-20 -left-20 w-44 h-44 bg-cyan-500/10 rounded-full blur-2xl pointer-events-none"></div>
+
+                <!-- Selo de Segurança no Topo -->
+                <div class="flex flex-col items-center text-center mb-6 relative z-10">
+                    <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-emerald-500/20 to-cyan-500/20 border border-emerald-500/30 flex items-center justify-center text-emerald-400 mb-3 shadow-lg shadow-emerald-500/10">
+                        <i data-lucide="shield-check" class="w-6 h-6"></i>
+                    </div>
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-mono font-semibold uppercase tracking-wider bg-slate-950/90 text-cyan-400 border border-slate-800 mb-2">
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                        <span data-i18n="security_badge">Ambiente Criptografado • Acesso Sob Aprovação</span>
+                    </span>
+                    <h1 class="text-2xl font-extrabold text-white tracking-tight">Portal <span class="text-emerald-400">CashCore</span></h1>
+                    <p class="text-xs sm:text-sm text-slate-400 mt-1" data-i18n="portal_subtitle">Sistema financeiro privado gerenciado pela criadora.</p>
+                </div>
+
+                <!-- Navegação por Abas (Entrar vs. Solicitar Acesso) -->
+                <div id="auth-tabs" class="grid grid-cols-2 gap-1.5 p-1 bg-slate-950/90 border border-slate-800 rounded-2xl mb-6 relative z-10">
+                    <button type="button" onclick="switchAuthTab('login')" id="tab-btn-login" class="py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold transition-all bg-slate-800 text-white shadow" data-i18n="tab_login">
+                        Entrar
+                    </button>
+                    <button type="button" onclick="switchAuthTab('register')" id="tab-btn-register" class="py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold transition-all text-slate-400 hover:text-slate-200" data-i18n="tab_register">
+                        Solicitar Acesso
+                    </button>
+                </div>
+
+                <!-- TELA 1: FORMULÁRIO DE LOGIN -->
+                <form id="form-login" onsubmit="handleLoginSubmit(event)" class="space-y-4 relative z-10">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1.5" data-i18n="email_label">E-mail Cadastrado</label>
+                        <div class="relative">
+                            <i data-lucide="mail" class="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                            <input type="email" id="login-email" required placeholder="voce@exemplo.com" class="w-full bg-slate-950/80 border border-slate-800 rounded-xl pl-10 pr-4 py-3 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500/60 transition-colors">
+                        </div>
+                    </div>
+
+                    <div>
+                        <div class="flex items-center justify-between mb-1.5">
+                            <label class="block text-xs font-semibold text-slate-300" data-i18n="password_label">Senha de Segurança</label>
+                            <button type="button" onclick="showToast('Solicite a redefinição diretamente à administradora.')" class="text-[11px] font-medium text-cyan-400 hover:text-cyan-300 transition-colors" data-i18n="forgot_pwd">
+                                Esqueci minha senha
+                            </button>
+                        </div>
+                        <div class="relative">
+                            <i data-lucide="lock" class="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                            <input type="password" id="login-password" required placeholder="••••••••" class="w-full bg-slate-950/80 border border-slate-800 rounded-xl pl-10 pr-10 py-3 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500/60 transition-colors">
+                            <button type="button" onclick="toggleInputVisibility('login-password')" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300">
+                                <i data-lucide="eye" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="w-full py-3 rounded-xl font-bold text-sm bg-gradient-to-r from-emerald-500 to-cyan-500 text-slate-950 hover:opacity-95 transition-all shadow-lg shadow-emerald-500/20 flex items-center justify-center gap-2 mt-2">
+                        <i data-lucide="log-in" class="w-4 h-4 stroke-[2.5]"></i>
+                        <span data-i18n="login_submit">Acessar Sistema</span>
+                    </button>
+
+                    <!-- Atalho de Demonstração Visual para Testes -->
+                    <div class="pt-3 border-t border-slate-800/80 text-center space-y-2">
+                        <p class="text-[11px] text-slate-500" data-i18n="quick_shortcuts">Atalhos rápidos para testar o sistema completo:</p>
+                        <div class="grid grid-cols-2 gap-2">
+                            <button type="button" onclick="enterAsAdmin()" class="py-2 px-2.5 rounded-xl text-xs font-semibold bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 transition-colors flex items-center justify-center gap-1.5">
+                                <i data-lucide="crown" class="w-3.5 h-3.5"></i>
+                                <span data-i18n="btn_admin_demo">Entrar como Criadora</span>
+                            </button>
+                            <button type="button" onclick="enterAsMember()" class="py-2 px-2.5 rounded-xl text-xs font-semibold bg-slate-800/80 hover:bg-slate-800 text-cyan-400 border border-slate-700/70 transition-colors flex items-center justify-center gap-1.5">
+                                <i data-lucide="user-check" class="w-3.5 h-3.5"></i>
+                                <span data-i18n="btn_member_demo">Membro Aprovado</span>
+                            </button>
+                        </div>
+                    </div>
+                </form>
+
+                <!-- TELA 2: FORMULÁRIO DE SOLICITAÇÃO DE CADASTRO -->
+                <form id="form-register" onsubmit="handleRegisterSubmit(event)" class="hidden space-y-3.5 relative z-10">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1" data-i18n="reg_name_label">Nome Completo</label>
+                        <div class="relative">
+                            <i data-lucide="user" class="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                            <input type="text" id="reg-name" required placeholder="Ex: Mariana Silva" class="w-full bg-slate-950/80 border border-slate-800 rounded-xl pl-10 pr-4 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500/60 transition-colors">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1" data-i18n="reg_email_label">E-mail Principal</label>
+                        <div class="relative">
+                            <i data-lucide="mail" class="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                            <input type="email" id="reg-email" required placeholder="seuemail@dominio.com" class="w-full bg-slate-950/80 border border-slate-800 rounded-xl pl-10 pr-4 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500/60 transition-colors">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1" data-i18n="reg_pwd_label">Senha Forte</label>
+                        <div class="relative">
+                            <i data-lucide="key-round" class="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                            <input type="password" id="reg-password" required oninput="evaluatePasswordStrength(this.value)" placeholder="Mín. 8 caracteres, maiúscula e número" class="w-full bg-slate-950/80 border border-slate-800 rounded-xl pl-10 pr-10 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500/60 transition-colors">
+                            <button type="button" onclick="toggleInputVisibility('reg-password')" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300">
+                                <i data-lucide="eye" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                        <!-- Medidor Visual de Força de Senha -->
+                        <div class="mt-2">
+                            <div class="flex gap-1.5 h-1.5">
+                                <div id="pwd-bar-1" class="flex-1 rounded-full bg-slate-800 transition-colors"></div>
+                                <div id="pwd-bar-2" class="flex-1 rounded-full bg-slate-800 transition-colors"></div>
+                                <div id="pwd-bar-3" class="flex-1 rounded-full bg-slate-800 transition-colors"></div>
+                            </div>
+                            <p id="pwd-strength-label" class="text-[11px] text-slate-500 mt-1" data-i18n="pwd_hint">Digite uma senha com 8+ caracteres, letra maiúscula e número.</p>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1" data-i18n="reg_reason_label">Quem indicou ou motivo do uso?</label>
+                        <textarea id="reg-reason" rows="2" required placeholder="Ex: Sou amigo(a) da criadora / Quero organizar minhas despesas mensais" class="w-full bg-slate-950/80 border border-slate-800 rounded-xl px-3.5 py-2 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500/60 transition-colors resize-none"></textarea>
+                    </div>
+
+                    <label class="flex items-start gap-2.5 cursor-pointer pt-1">
+                        <input type="checkbox" id="reg-terms" required class="mt-0.5 rounded border-slate-700 bg-slate-950 text-emerald-500 focus:ring-emerald-500/40">
+                        <span class="text-xs text-slate-400 leading-relaxed" data-i18n="reg_terms">
+                            Concordo com as regras de segurança e privacidade do CashCore e entendo que meu acesso depende de aprovação manual.
+                        </span>
+                    </label>
+
+                    <button type="submit" class="w-full py-3 rounded-xl font-bold text-sm bg-gradient-to-r from-emerald-500 to-cyan-500 text-slate-950 hover:opacity-95 transition-all shadow-lg shadow-emerald-500/20 flex items-center justify-center gap-2">
+                        <i data-lucide="send" class="w-4 h-4 stroke-[2.5]"></i>
+                        <span data-i18n="reg_submit">Enviar Solicitação de Acesso</span>
+                    </button>
+                </form>
+
+                <!-- TELA 3: SALA DE ESPERA (PROTOCOLO PENDENTE DE APROVAÇÃO) -->
+                <div id="waiting-room" class="hidden text-center space-y-4 relative z-10">
+                    <div class="w-16 h-16 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-400 flex items-center justify-center mx-auto">
+                        <i data-lucide="clock" class="w-8 h-8 animate-pulse"></i>
+                    </div>
+
+                    <div>
+                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-mono font-bold uppercase tracking-wider bg-amber-500/15 text-amber-300 border border-amber-500/30" data-i18n="wait_badge">
+                            PENDENTE DE APROVAÇÃO
+                        </span>
+                        <h2 class="text-lg font-bold text-white mt-3" data-i18n="wait_title">Solicitação Registrada!</h2>
+                        <p class="text-xs sm:text-sm text-slate-400 mt-1 leading-relaxed" data-i18n="wait_desc">
+                            Sua solicitação foi enviada para a administradora do CashCore. Assim que seu perfil for autorizado, você poderá acessar sua conta.
+                        </p>
+                    </div>
+
+                    <!-- Cartão de Protocolo -->
+                    <div class="bg-slate-950/90 border border-slate-800 rounded-2xl p-4 text-left space-y-2 text-xs">
+                        <div class="flex justify-between">
+                            <span class="text-slate-500" data-i18n="wait_protocol_label">Protocolo:</span>
+                            <span id="wait-protocol" class="font-mono font-semibold text-cyan-400">#CC-0000</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-slate-500" data-i18n="wait_name_label">Solicitante:</span>
+                            <span id="wait-name" class="font-semibold text-slate-200">—</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-slate-500">E-mail:</span>
+                            <span id="wait-email" class="font-mono text-slate-300">—</span>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-col sm:flex-row gap-2 pt-2">
+                        <button type="button" onclick="backToAuthTabs()" class="flex-1 py-2.5 px-4 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 transition-colors" data-i18n="wait_back">
+                            Voltar ao Início
+                        </button>
+                        <button type="button" onclick="enterAsAdmin()" class="flex-1 py-2.5 px-4 rounded-xl text-xs font-semibold bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 transition-colors" data-i18n="wait_admin">
+                            Abrir Painel da Criadora
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- PAINEL PRINCIPAL DO SISTEMA (EXIBIDO APÓS APROVAÇÃO / LOGIN) -->
+    <main id="app-dashboard" class="hidden flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
+        
+        <!-- Barra de Boas-Vindas e Navegação por Abas -->
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-slate-900/70 border border-slate-800/90 rounded-2xl p-4">
+            <div class="flex items-center gap-3">
+                <div id="user-avatar" class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-cyan-500 text-slate-950 font-extrabold flex items-center justify-center text-sm shadow">
+                    CR
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h2 id="user-greeting" class="text-sm sm:text-base font-bold text-white">Olá, Fernanda Galvão</h2>
+                        <span id="user-badge" class="px-2 py-0.5 rounded-md text-[10px] font-mono font-bold uppercase bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                            Admin Suprema
+                        </span>
+                    </div>
+                    <p id="user-email-display" class="text-xs text-slate-400 font-mono">fernanda.cristina.galvao@escola.pr.gov.br</p>
+                </div>
+            </div>
+
+            <!-- Abas Principais do Sistema -->
+            <div class="flex flex-wrap gap-1.5 bg-slate-950/90 p-1.5 rounded-xl border border-slate-800">
+                <button onclick="switchMainTab('overview')" id="main-tab-overview" class="px-3.5 py-2 rounded-lg text-xs font-semibold bg-slate-800 text-white shadow flex items-center gap-1.5 transition-all">
+                    <i data-lucide="layout-dashboard" class="w-3.5 h-3.5 text-emerald-400"></i>
+                    Visão Geral
+                </button>
+                <button onclick="switchMainTab('goals')" id="main-tab-goals" class="px-3.5 py-2 rounded-lg text-xs font-semibold text-slate-400 hover:text-slate-200 flex items-center gap-1.5 transition-all">
+                    <i data-lucide="piggy-bank" class="w-3.5 h-3.5 text-cyan-400"></i>
+                    Cofrinho & Metas
+                </button>
+                <button onclick="switchMainTab('admin')" id="main-tab-admin" class="px-3.5 py-2 rounded-lg text-xs font-semibold text-slate-400 hover:text-slate-200 flex items-center gap-1.5 transition-all">
+                    <i data-lucide="shield-alert" class="w-3.5 h-3.5 text-amber-400"></i>
+                    Aprovações
+                    <span id="pending-counter-badge" class="ml-0.5 px-1.5 py-0.2 rounded-full text-[10px] font-mono font-bold bg-amber-500 text-slate-950">
+                        2
+                    </span>
+                </button>
+            </div>
+        </div>
+
+        <!-- ABA 1: VISÃO GERAL FINANCEIRA -->
+        <div id="view-overview" class="space-y-6">
+            <!-- Cards de Resumo (Entradas, Saídas, Saldo, Meta Mensal) -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <!-- Entradas -->
+                <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-5 relative overflow-hidden">
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Entradas</span>
+                        <div class="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-400 flex items-center justify-center">
+                            <i data-lucide="arrow-up-right" class="w-4 h-4"></i>
+                        </div>
+                    </div>
+                    <p id="card-income" class="text-2xl font-extrabold font-mono text-emerald-400">R$ 0,00</p>
+                    <p class="text-[11px] text-slate-500 mt-1">Receitas e ganhos no período</p>
+                </div>
+
+                <!-- Saídas -->
+                <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-5 relative overflow-hidden">
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Saídas</span>
+                        <div class="w-8 h-8 rounded-lg bg-rose-500/10 text-rose-400 flex items-center justify-center">
+                            <i data-lucide="arrow-down-right" class="w-4 h-4"></i>
+                        </div>
+                    </div>
+                    <p id="card-expense" class="text-2xl font-extrabold font-mono text-rose-400">R$ 0,00</p>
+                    <p class="text-[11px] text-slate-500 mt-1">Despesas e pagamentos</p>
+                </div>
+
+                <!-- Saldo Restante -->
+                <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-5 relative overflow-hidden">
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Saldo Atual</span>
+                        <div class="w-8 h-8 rounded-lg bg-cyan-500/10 text-cyan-400 flex items-center justify-center">
+                            <i data-lucide="wallet" class="w-4 h-4"></i>
+                        </div>
+                    </div>
+                    <p id="card-balance" class="text-2xl font-extrabold font-mono text-white">R$ 0,00</p>
+                    <p id="card-balance-status" class="text-[11px] text-slate-500 mt-1">Disponível no caixa</p>
+                </div>
+
+                    <!-- Meta de Economia Mensal -->
+                <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-5 relative overflow-hidden">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Meta Economia</span>
+                        <button onclick="openGoalModal()" class="text-[11px] font-semibold text-cyan-400 hover:underline">Editar</button>
+                    </div>
+                    <div class="flex items-baseline justify-between">
+                        <p id="card-goal-percent" class="text-2xl font-extrabold font-mono text-cyan-400">0%</p>
+                        <span id="card-goal-target" class="text-xs font-mono text-slate-400">de R$ 1.000,00</span>
+                    </div>
+                    <div class="w-full h-2 bg-slate-800 rounded-full mt-2.5 overflow-hidden">
+                        <div id="card-goal-bar" class="h-full bg-gradient-to-r from-emerald-400 to-cyan-400 rounded-full transition-all duration-500" style="width: 0%"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Grid Principal: Novo Lançamento + Gráficos -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- Formulário de Novo Lançamento (4 colunas) -->
+                <div class="lg:col-span-4 bg-slate-900/80 border border-slate-800 rounded-2xl p-5 h-fit">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="font-bold text-white text-base flex items-center gap-2">
+                            <i data-lucide="plus-circle" class="w-4 h-4 text-emerald-400"></i>
+                            Novo Lançamento
+                        </h3>
+                        <button type="button" onclick="importRecurringFromPrevious()" title="Importar itens marcados como fixos" class="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-cyan-400 transition-colors">
+                            + Importar Fixos
+                        </button>
+                    </div>
+
+                    <form onsubmit="addTransaction(event)" class="space-y-3.5">
+                        <!-- Tipo: Entrada ou Saída -->
+                        <div class="grid grid-cols-2 gap-2 p-1 bg-slate-950 rounded-xl border border-slate-800">
+                            <label class="cursor-pointer">
+                                <input type="radio" name="tx-type" value="expense" checked class="peer sr-only">
+                                <div class="py-2 text-center rounded-lg text-xs font-bold text-slate-400 peer-checked:bg-rose-500/20 peer-checked:text-rose-300 peer-checked:border peer-checked:border-rose-500/30 transition-all">
+                                    - Saída (Gasto)
+                                </div>
+                            </label>
+                            <label class="cursor-pointer">
+                                <input type="radio" name="tx-type" value="income" class="peer sr-only">
+                                <div class="py-2 text-center rounded-lg text-xs font-bold text-slate-400 peer-checked:bg-emerald-500/20 peer-checked:text-emerald-300 peer-checked:border peer-checked:border-emerald-500/30 transition-all">
+                                    + Entrada (Ganho)
+                                </div>
+                            </label>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-medium text-slate-400 mb-1">Descrição</label>
+                            <input type="text" id="tx-desc" required placeholder="Ex: Supermercado, Salário, Uber..." class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500/60">
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-medium text-slate-400 mb-1">Valor (R$)</label>
+                                <input type="number" id="tx-amount" step="0.01" min="0.01" required placeholder="0,00" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm font-mono text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500/60">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-slate-400 mb-1">Data</label>
+                                <input type="date" id="tx-date" required class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-emerald-500/60">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-medium text-slate-400 mb-1">Categoria</label>
+                            <select id="tx-category" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500/60">
+                                <option value="Alimentação">🍔 Alimentação</option>
+                                <option value="Moradia & Contas">🏠 Moradia & Contas</option>
+                                <option value="Transporte">🚗 Transporte</option>
+                                <option value="Lazer & Assinaturas">🎮 Lazer & Assinaturas</option>
+                                <option value="Saúde">💊 Saúde</option>
+                                <option value="Educação">📚 Educação</option>
+                                <option value="Salário / Renda">💼 Salário / Renda</option>
+                                <option value="Outros">📦 Outros</option>
+                            </select>
+                        </div>
+
+                        <label class="flex items-center gap-2 cursor-pointer pt-1">
+                            <input type="checkbox" id="tx-recurring" class="rounded border-slate-700 bg-slate-950 text-cyan-500 focus:ring-cyan-500/40">
+                            <span class="text-xs text-slate-300">Marcar como lançamento fixo mensal</span>
+                        </label>
+
+                        <button type="submit" class="w-full py-3 rounded-xl font-bold text-sm bg-gradient-to-r from-emerald-500 to-cyan-500 text-slate-950 hover:opacity-95 transition-all shadow-lg shadow-emerald-500/20">
+                            Adicionar Registro
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Gráficos Visuais (8 colunas) -->
+                <div class="lg:col-span-8 grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <!-- Gráfico por Categoria -->
+                    <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-5 flex flex-col">
+                        <h3 class="font-bold text-white text-sm mb-1">Gastos por Categoria</h3>
+                        <p class="text-xs text-slate-400 mb-4">Distribuição das despesas no período</p>
+                        <div class="relative flex-1 min-h-[220px] flex items-center justify-center">
+                            <canvas id="categoryChart"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Gráfico Comparativo 6 Meses -->
+                    <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-5 flex flex-col">
+                        <h3 class="font-bold text-white text-sm mb-1">Evolução Mensal</h3>
+                        <p class="text-xs text-slate-400 mb-4">Comparativo Entradas vs. Saídas</p>
+                        <div class="relative flex-1 min-h-[220px] flex items-center justify-center">
+                            <canvas id="evolutionChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Extrato Detalhado com Busca e Filtros -->
+            <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-5">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-5">
+                    <div>
+                        <h3 class="font-bold text-white text-base">Extrato de Movimentações</h3>
+                        <p class="text-xs text-slate-400">Histórico detalhado com busca instantânea</p>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2">
+                        <!-- Busca -->
+                        <div class="relative flex-1 sm:flex-initial">
+                            <i data-lucide="search" class="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                            <input type="text" id="search-input" oninput="renderDashboard()" placeholder="Buscar descrição..." class="w-full sm:w-48 bg-slate-950 border border-slate-800 rounded-xl pl-9 pr-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500/60">
+                        </div>
+
+                        <!-- Filtro de Tipo -->
+                        <select id="type-filter" onchange="renderDashboard()" class="bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-cyan-500/60">
+                            <option value="all">Todos os tipos</option>
+                            <option value="income">Somente Entradas</option>
+                            <option value="expense">Somente Saídas</option>
+                            <option value="recurring">Somente Fixos</option>
+                        </select>
+
+                        <!-- Filtro de Categoria -->
+                        <select id="category-filter" onchange="renderDashboard()" class="bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-cyan-500/60">
+                            <option value="all">Todas categorias</option>
+                            <option value="Alimentação">Alimentação</option>
+                            <option value="Moradia & Contas">Moradia & Contas</option>
+                            <option value="Transporte">Transporte</option>
+                            <option value="Lazer & Assinaturas">Lazer & Assinaturas</option>
+                            <option value="Saúde">Saúde</option>
+                            <option value="Educação">Educação</option>
+                            <option value="Salário / Renda">Salário / Renda</option>
+                            <option value="Outros">Outros</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Lista de Transações -->
+                <div id="transactions-list" class="divide-y divide-slate-800/80">
+                    <!-- Preenchido via JS -->
+                </div>
+            </div>
+        </div>
+
+        <!-- ABA 2: COFRINHO & OBJETIVOS -->
+        <div id="view-goals" class="hidden space-y-6">
+            <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <h3 class="text-lg font-bold text-white flex items-center gap-2">
+                        <i data-lucide="piggy-bank" class="w-5 h-5 text-cyan-400"></i>
+                        Cofrinho de Objetivos
+                    </h3>
+                    <p class="text-xs text-slate-400">Crie metas específicas e acompanhe seus depósitos rumo a cada conquista.</p>
+                </div>
+                <form onsubmit="addGoal(event)" class="flex flex-wrap sm:flex-nowrap gap-2">
+                    <input type="text" id="goal-title" required placeholder="Nome da meta (ex: Viagem)" class="bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500/60">
+                    <input type="number" id="goal-target" step="0.01" min="1" required placeholder="Valor alvo (R$)" class="w-32 bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs font-mono text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500/60">
+                    <button type="submit" class="px-4 py-2 rounded-xl text-xs font-bold bg-cyan-500 text-slate-950 hover:bg-cyan-400 transition-colors">
+                        + Criar Meta
+                    </button>
+                </form>
+            </div>
+
+            <div id="goals-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                <!-- Preenchido via JS -->
+            </div>
+        </div>
+
+        <!-- ABA 3: PAINEL ADMIN EXCLUSIVO DA CRIADORA (APROVAÇÃO DE USUÁRIOS) -->
+        <div id="view-admin" class="hidden space-y-6">
+            <div class="bg-slate-900/80 border border-amber-500/30 rounded-2xl p-6">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+                    <div>
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[10px] font-mono font-bold uppercase bg-amber-500/15 text-amber-300 border border-amber-500/30 mb-2">
+                            Controle de Acesso • Criadora
+                        </span>
+                        <h3 class="text-lg font-bold text-white">Central de Aprovações e Segurança</h3>
+                        <p class="text-xs text-slate-400">Gerencie quem tem permissão para entrar e utilizar o CashCore.</p>
+                    </div>
+                    <div class="flex items-center gap-3 text-xs font-mono">
+                        <div class="bg-slate-950 border border-slate-800 px-3 py-2 rounded-xl">
+                            <span class="text-slate-500">Pendentes:</span>
+                            <strong id="admin-stat-pending" class="text-amber-400 ml-1">0</strong>
+                        </div>
+                        <div class="bg-slate-950 border border-slate-800 px-3 py-2 rounded-xl">
+                            <span class="text-slate-500">Ativos:</span>
+                            <strong id="admin-stat-approved" class="text-emerald-400 ml-1">0</strong>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Lista de Solicitações e Usuários -->
+                <div id="admin-users-list" class="space-y-3">
+                    <!-- Preenchido via JS -->
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- MODAL DE CONFIRMAÇÃO -->
+    <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm px-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-sm w-full p-6 space-y-4 shadow-2xl">
+            <h3 id="modal-title" class="text-base font-bold text-white">Confirmar ação</h3>
+            <p id="modal-desc" class="text-xs text-slate-400 leading-relaxed">Tem certeza que deseja continuar?</p>
+            <div class="flex justify-end gap-2 pt-2">
+                <button id="modal-cancel" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700">Cancelar</button>
+                <button id="modal-confirm" class="px-4 py-2 rounded-xl text-xs font-bold bg-rose-500 text-white hover:bg-rose-400">Confirmar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL DE EDIÇÃO DE META MENSAL (SEM PROMPT NATIVO) -->
+    <div id="goal-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm px-4">
+        <form onsubmit="saveMonthlyGoal(event)" class="bg-slate-900 border border-slate-800 rounded-2xl max-w-sm w-full p-6 space-y-4 shadow-2xl">
+            <h3 class="text-base font-bold text-white">Definir Meta de Economia Mensal</h3>
+            <p class="text-xs text-slate-400">Quanto você deseja economizar por mês no CashCore?</p>
+            <div>
+                <label class="block text-xs font-semibold text-slate-300 mb-1">Valor da Meta (R$)</label>
+                <input type="number" id="monthly-goal-input" step="10" min="10" required class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm font-mono text-white focus:outline-none focus:border-cyan-500/60">
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+                <button type="button" onclick="closeGoalModal()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700">Cancelar</button>
+                <button type="submit" class="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-500 text-slate-950 hover:bg-emerald-400">Salvar Meta</button>
+            </div>
+        </form>
+    </div>
+
+    <!-- NOTIFICAÇÃO TOAST -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 translate-y-20 opacity-0 transition-all duration-300 bg-slate-900 border border-emerald-500/40 text-white px-4 py-3 rounded-2xl shadow-2xl flex items-center gap-2.5 text-xs font-medium">
+        <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+        <span id="toast-message">Ação concluída</span>
+    </div>
+
+    <!-- Rodapé com Assinatura da Criadora -->
+    <footer class="border-t border-slate-800/80 bg-slate-950/60 py-5 px-4 mt-auto">
+        <div class="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+            <div class="flex items-center gap-2">
+                <span class="font-bold text-slate-300">Cash<span class="text-emerald-400">Core</span></span>
+                <span>•</span>
+                <span>Sistema de Controle Financeiro Privado</span>
+            </div>
+            <div>
+                Idealizado e criado por <span class="text-emerald-400 font-semibold">Fernanda Galvão</span>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // ==========================================
+        // ESTADO GLOBAL DO SISTEMA CASHCORE
+        // ==========================================
+        const ADMIN_EMAIL = 'fernanda.cristina.galvao@escola.pr.gov.br';
+        let currentUser = null;
+        let currentLang = 'pt';
+        let privacyMode = false;
+        let monthlySavingsGoal = 1000;
+        let categoryChartInstance = null;
+        let evolutionChartInstance = null;
+
+        // Dicionário Multilíngue (Português, Inglês, Espanhol, Francês e Italiano)
+        const translations = {
+            pt: {
+                manual_badge: 'Manual de Uso & Segurança',
+                manual_title: 'Como funciona o CashCore?',
+                manual_subtitle: 'Leia estas instruções rápidas antes de solicitar seu acesso ao sistema financeiro.',
+                step1_title: 'Solicitação & Identificação',
+                step1_desc: 'Preencha seu nome, e-mail, senha forte e informe quem indicou ou o motivo de uso.',
+                step2_title: 'Aprovação Manual da Criadora',
+                step2_desc: 'Para blindar o sistema contra invasões, cada novo perfil passa pela análise manual da administradora antes de liberar o painel.',
+                step3_title: 'Gestão Inteligente & Cofrinho',
+                step3_desc: 'Após aprovado, controle receitas, despesas fixas, metas de economia e oculte valores com um clique.',
+                manual_footer: 'Disponível em Português, English, Español, Français e Italiano no topo da tela.',
+                security_badge: 'Ambiente Criptografado • Acesso Sob Aprovação',
+                portal_subtitle: 'Sistema financeiro privado gerenciado pela criadora.',
+                tab_login: 'Entrar',
+                tab_register: 'Solicitar Acesso',
+                email_label: 'E-mail Cadastrado',
+                password_label: 'Senha de Segurança',
+                forgot_pwd: 'Esqueci minha senha',
+                login_submit: 'Acessar Sistema',
+                quick_shortcuts: 'Atalhos rápidos para testar o sistema completo:',
+                btn_admin_demo: 'Entrar como Criadora',
+                btn_member_demo: 'Membro Aprovado',
+                reg_name_label: 'Nome Completo',
+                reg_email_label: 'E-mail Principal',
+                reg_pwd_label: 'Senha Forte',
+                pwd_hint: 'Digite uma senha com 8+ caracteres, letra maiúscula e número.',
+                reg_reason_label: 'Quem indicou ou motivo do uso?',
+                reg_terms: 'Concordo com as regras de segurança e privacidade do CashCore e entendo que meu acesso depende de aprovação manual.',
+                reg_submit: 'Enviar Solicitação de Acesso',
+                wait_badge: 'PENDENTE DE APROVAÇÃO',
+                wait_title: 'Solicitação Registrada!',
+                wait_desc: 'Sua solicitação foi enviada para a administradora do CashCore. Assim que seu perfil for autorizado, você poderá acessar sua conta.',
+                wait_protocol_label: 'Protocolo:',
+                wait_name_label: 'Solicitante:',
+                wait_back: 'Voltar ao Início',
+                wait_admin: 'Abrir Painel da Criadora',
+                all_months: 'Todos',
+                export_btn: 'Exportar',
+                demo_btn: 'Exemplo',
+                clear_btn: 'Limpar',
+                logout_btn: 'Sair'
+            },
+            en: {
+                manual_badge: 'User & Security Manual',
+                manual_title: 'How does CashCore work?',
+                manual_subtitle: 'Read these quick instructions before requesting access to the financial platform.',
+                step1_title: 'Request & Identification',
+                step1_desc: 'Fill in your full name, email, strong password, and let us know who referred you or your purpose.',
+                step2_title: 'Manual Creator Approval',
+                step2_desc: 'To protect the platform against unauthorized access, every new profile is manually reviewed by the administrator.',
+                step3_title: 'Smart Finance & Savings Vault',
+                step3_desc: 'Once approved, track income, recurring bills, savings goals, and hide balances with one click.',
+                manual_footer: 'Available in Português, English, Español, Français, and Italiano at the top bar.',
+                security_badge: 'Encrypted Environment • Approval Required',
+                portal_subtitle: 'Private financial system managed by the creator.',
+                tab_login: 'Sign In',
+                tab_register: 'Request Access',
+                email_label: 'Registered Email',
+                password_label: 'Security Password',
+                forgot_pwd: 'Forgot password',
+                login_submit: 'Access System',
+                quick_shortcuts: 'Quick shortcuts to preview the full system:',
+                btn_admin_demo: 'Enter as Creator',
+                btn_member_demo: 'Approved Member',
+                reg_name_label: 'Full Name',
+                reg_email_label: 'Primary Email',
+                reg_pwd_label: 'Strong Password',
+                pwd_hint: 'Enter 8+ characters, 1 uppercase letter, and 1 number.',
+                reg_reason_label: 'Who referred you or reason for access?',
+                reg_terms: 'I agree to the CashCore security and privacy rules and understand access requires manual approval.',
+                reg_submit: 'Submit Access Request',
+                wait_badge: 'PENDING APPROVAL',
+                wait_title: 'Request Registered!',
+                wait_desc: 'Your request has been sent to the CashCore administrator. Once approved, you will be able to sign in.',
+                wait_protocol_label: 'Protocol:',
+                wait_name_label: 'Applicant:',
+                wait_back: 'Back to Start',
+                wait_admin: 'Open Creator Panel',
+                all_months: 'All',
+                export_btn: 'Export',
+                demo_btn: 'Sample',
+                clear_btn: 'Clear',
+                logout_btn: 'Sign Out'
+            },
+            es: {
+                manual_badge: 'Manual de Uso y Seguridad',
+                manual_title: '¿Cómo funciona CashCore?',
+                manual_subtitle: 'Lee estas instrucciones rápidas antes de solicitar tu acceso al sistema financiero.',
+                step1_title: 'Solicitud e Identificación',
+                step1_desc: 'Completa tu nombre, correo, contraseña segura e indica quién te invitó o tu motivo.',
+                step2_title: 'Aprobación Manual de la Creadora',
+                step2_desc: 'Para proteger el sistema contra accesos no autorizados, cada perfil es revisado manualmente.',
+                step3_title: 'Gestión Inteligente y Alcancía',
+                step3_desc: 'Una vez aprobado, controla ingresos, gastos fijos, metas de ahorro y oculta montos.',
+                manual_footer: 'Disponible en Português, English, Español, Français e Italiano en la barra superior.',
+                security_badge: 'Entorno Cifrado • Acceso Bajo Aprobación',
+                portal_subtitle: 'Sistema financiero privado administrado por su creadora.',
+                tab_login: 'Entrar',
+                tab_register: 'Solicitar Acceso',
+                email_label: 'Correo Registrado',
+                password_label: 'Contraseña de Seguridad',
+                forgot_pwd: 'Olvidé mi contraseña',
+                login_submit: 'Acceder al Sistema',
+                quick_shortcuts: 'Atajos rápidos para probar el sistema completo:',
+                btn_admin_demo: 'Entrar como Creadora',
+                btn_member_demo: 'Miembro Aprobado',
+                reg_name_label: 'Nombre Completo',
+                reg_email_label: 'Correo Principal',
+                reg_pwd_label: 'Contraseña Segura',
+                pwd_hint: 'Escribe 8+ caracteres, 1 letra mayúscula y 1 número.',
+                reg_reason_label: '¿Quién te invitó o motivo de uso?',
+                reg_terms: 'Acepto las reglas de seguridad y privacidad de CashCore y entiendo que requiere aprobación manual.',
+                reg_submit: 'Enviar Solicitud de Acceso',
+                wait_badge: 'PENDIENTE DE APROBACIÓN',
+                wait_title: '¡Solicitud Registrada!',
+                wait_desc: 'Tu solicitud fue enviada a la administradora de CashCore. Cuando sea aprobada, podrás ingresar.',
+                wait_protocol_label: 'Protocolo:',
+                wait_name_label: 'Solicitante:',
+                wait_back: 'Volver al Inicio',
+                wait_admin: 'Abrir Panel de Creadora',
+                all_months: 'Todos',
+                export_btn: 'Exportar',
+                demo_btn: 'Ejemplo',
+                clear_btn: 'Limpar',
+                logout_btn: 'Salir'
+            },
+            fr: {
+                manual_badge: 'Manuel d’Utilisation et Sécurité',
+                manual_title: 'Comment fonctionne CashCore ?',
+                manual_subtitle: 'Lisez ces instructions rapides avant de demander votre accès au système financier.',
+                step1_title: 'Demande et Identification',
+                step1_desc: 'Renseignez votre nom, e-mail, mot de passe fort et le motif de votre demande.',
+                step2_title: 'Approbation Manuelle de la Créatrice',
+                step2_desc: 'Pour protéger la plateforme contre toute intrusion, chaque profil est vérifié manuellement.',
+                step3_title: 'Gestion Intelligente & Coffre',
+                step3_desc: 'Une fois approuvé, gérez vos revenus, dépenses fixes, objectifs et masquez les montants.',
+                manual_footer: 'Disponible en Português, English, Español, Français et Italiano en haut de l’écran.',
+                security_badge: 'Environnement Chiffré • Accès Sur Approbation',
+                portal_subtitle: 'Système financier privé géré par sa créatrice.',
+                tab_login: 'Connexion',
+                tab_register: 'Demander l’Accès',
+                email_label: 'E-mail Enregistré',
+                password_label: 'Mot de Passe',
+                forgot_pwd: 'Mot de passe oublié',
+                login_submit: 'Accéder au Système',
+                quick_shortcuts: 'Raccourcis rapides pour tester le système complet :',
+                btn_admin_demo: 'Entrer en Créatrice',
+                btn_member_demo: 'Membre Approuvé',
+                reg_name_label: 'Nom Complet',
+                reg_email_label: 'E-mail Principal',
+                reg_pwd_label: 'Mot de Passe Fort',
+                pwd_hint: '8+ caractères, 1 majuscule et 1 chiffre requis.',
+                reg_reason_label: 'Qui vous a recommandé ou motif ?',
+                reg_terms: 'J’accepte les règles de sécurité de CashCore et comprends que l’accès nécessite une validation manuelle.',
+                reg_submit: 'Envoyer la Demande',
+                wait_badge: 'EN ATTENTE D’APPROBATION',
+                wait_title: 'Demande Enregistrée !',
+                wait_desc: 'Votre demande a été envoyée à l’administratrice de CashCore.',
+                wait_protocol_label: 'Protocole :',
+                wait_name_label: 'Demandeur :',
+                wait_back: 'Retour à l’Accueil',
+                wait_admin: 'Panneau Créatrice',
+                all_months: 'Tous',
+                export_btn: 'Exporter',
+                demo_btn: 'Exemple',
+                clear_btn: 'Effacer',
+                logout_btn: 'Quitter'
+            },
+            it: {
+                manual_badge: 'Manuale d’Uso e Sicurezza',
+                manual_title: 'Come funziona CashCore?',
+                manual_subtitle: 'Leggi queste brevi istruzioni prima di richiedere l’accesso al sistema finanziario.',
+                step1_title: 'Richiesta e Identificazione',
+                step1_desc: 'Inserisci nome, email, password sicura e indica chi ti ha invitato o il motivo.',
+                step2_title: 'Approvazione Manuale della Creatrice',
+                step2_desc: 'Per proteggere il sistema da accessi non autorizzati, ogni profilo viene verificato manualmente.',
+                step3_title: 'Gestione Intelligente e Salvadanaio',
+                step3_desc: 'Una volta approvato, gestisci entrate, spese fisse, obiettivi e nascondi gli importi.',
+                manual_footer: 'Disponibile in Português, English, Español, Français e Italiano nella barra in alto.',
+                security_badge: 'Ambiente Crittografato • Accesso su Approvazione',
+                portal_subtitle: 'Sistema finanziario privato gestito dalla creatrice.',
+                tab_login: 'Accedi',
+                tab_register: 'Richiedi Accesso',
+                email_label: 'Email Registrata',
+                password_label: 'Password di Sicurezza',
+                forgot_pwd: 'Password dimenticata',
+                login_submit: 'Accedi al Sistema',
+                quick_shortcuts: 'Scorciatoie rapide per provare il sistema completo:',
+                btn_admin_demo: 'Entra come Creatrice',
+                btn_member_demo: 'Membro Approvato',
+                reg_name_label: 'Nome Completo',
+                reg_email_label: 'Email Principale',
+                reg_pwd_label: 'Password Sicura',
+                pwd_hint: 'Inserisci 8+ caratteri, 1 lettera maiuscola e 1 numero.',
+                reg_reason_label: 'Chi ti ha invitato o motivo d’uso?',
+                reg_terms: 'Accetto le regole di sicurezza e privacy di CashCore e comprendo che l’accesso richiede approvazione manuale.',
+                reg_submit: 'Invia Richiesta di Accesso',
+                wait_badge: 'IN ATTESA DI APPROVAZIONE',
+                wait_title: 'Richiesta Registrata!',
+                wait_desc: 'La tua richiesta è stata inviata all’amministratrice di CashCore.',
+                wait_protocol_label: 'Protocollo:',
+                wait_name_label: 'Richiedente:',
+                wait_back: 'Torna all’Inizio',
+                wait_admin: 'Pannello Creatrice',
+                all_months: 'Tutti',
+                export_btn: 'Esporta',
+                demo_btn: 'Esempio',
+                clear_btn: 'Pulisci',
+                logout_btn: 'Esci'
+            }
+        };
+    </script>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Garante que o registro inicial exista antes da sincronização em nuvem
+        window.defaultAdminUser = {
+            id: 'usr-admin',
+            name: 'Fernanda Galvão',
+            email: 'fernanda.cristina.galvao@escola.pr.gov.br',
+            role: 'admin',
+            status: 'approved',
+            reason: 'Fundadora e Administradora Suprema',
+            date: '2026-11-01'
+        };
+
+        window.usersRegistry = window.usersRegistry || [
+            window.defaultAdminUser,
+            {
+                id: 'usr-101',
+                name: 'Lucas Mendes',
+                email: 'lucas.mendes@email.com',
+                role: 'member',
+                status: 'pending',
+                reason: 'Indicado pela criadora para organizar gastos mensais.',
+                date: '2026-11-30'
+            },
+            {
+                id: 'usr-102',
+                name: 'Beatriz Oliveira',
+                email: 'bia.oliveira@email.com',
+                role: 'member',
+                status: 'pending',
+                reason: 'Quero usar o cofrinho de objetivos e controle de despesas.',
+                date: '2026-11-30'
+            },
+            {
+                id: 'usr-103',
+                name: 'Rafael Costa',
+                email: 'rafael.costa@email.com',
+                role: 'member',
+                status: 'approved',
+                reason: 'Membro convidado da primeira turma.',
+                date: '2026-11-28'
+            }
+        ];
+
+        // ==========================================
+        // INICIALIZAÇÃO DA NUVEM E SEGURANÇA
+        // ==========================================
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'cashcore-app-default';
+        let db = null;
+        let auth = null;
+        let cloudUser = null;
+
+        async function initCloudStorage() {
+            try {
+                if (typeof __firebase_config === 'undefined') return;
+                const firebaseConfig = JSON.parse(__firebase_config);
+                const app = initializeApp(firebaseConfig);
+                db = getFirestore(app);
+                auth = getAuth(app);
+
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    const cred = await signInWithCustomToken(auth, __initial_auth_token);
+                    cloudUser = cred.user;
+                } else {
+                    const cred = await signInAnonymously(auth);
+                    cloudUser = cred.user;
+                }
+
+                // Sincroniza fila de usuários em tempo real com a nuvem
+                if (cloudUser) {
+                    const usersCol = collection(db, 'artifacts', appId, 'public', 'data', 'cashcore_users');
+                    onSnapshot(usersCol, (snapshot) => {
+                        if (!snapshot.empty) {
+                            const cloudUsers = [];
+                            snapshot.forEach(d => cloudUsers.push(d.data()));
+                            // Garante que a administradora principal sempre exista na lista
+                            if (!cloudUsers.some(u => u.role === 'admin')) {
+                                cloudUsers.unshift(window.defaultAdminUser);
+                            }
+                            window.usersRegistry = cloudUsers;
+                            if (window.currentUser && window.currentUser.role === 'admin' && window.renderAdminPanel) {
+                                window.renderAdminPanel();
+                            }
+                        } else if (Array.isArray(window.usersRegistry)) {
+                            // Popula registros iniciais na nuvem na primeira execução
+                            window.usersRegistry.forEach(u => saveUserToCloud(u));
+                        }
+                    }, (err) => console.error('Erro ao sincronizar usuários:', err));
+                }
+            } catch (error) {
+                console.warn('Executando em modo local de sessão:', error);
+            }
+        }
+
+        async function saveUserToCloud(userObj) {
+            if (!db || !cloudUser) return;
+            try {
+                const ref = doc(db, 'artifacts', appId, 'public', 'data', 'cashcore_users', userObj.id);
+                await setDoc(ref, userObj);
+            } catch (e) {
+                console.error('Erro ao salvar usuário na nuvem:', e);
+            }
+        }
+
+        async function saveUserFinancialsToCloud() {
+            if (!db || !cloudUser || !window.currentUser) return;
+            try {
+                const safeEmailKey = window.currentUser.email.replace(/[^a-zA-Z0-9]/g, '_');
+                const ref = doc(db, 'artifacts', appId, 'public', 'data', 'cashcore_finances', safeEmailKey);
+                await setDoc(ref, {
+                    transactions: window.transactions,
+                    savingsGoals: window.savingsGoals,
+                    monthlySavingsGoal: window.monthlySavingsGoal,
+                    updatedAt: new Date().toISOString()
+                });
+            } catch (e) {
+                console.error('Erro ao salvar finanças na nuvem:', e);
+            }
+        }
+
+        function loadUserFinancialsFromCloud(userEmail) {
+            if (!db || !cloudUser) return;
+            const safeEmailKey = userEmail.replace(/[^a-zA-Z0-9]/g, '_');
+            const ref = doc(db, 'artifacts', appId, 'public', 'data', 'cashcore_finances', safeEmailKey);
+            onSnapshot(ref, (snap) => {
+                if (snap.exists()) {
+                    const data = snap.data();
+                    if (Array.isArray(data.transactions)) window.transactions = data.transactions;
+                    if (Array.isArray(data.savingsGoals)) window.savingsGoals = data.savingsGoals;
+                    if (typeof data.monthlySavingsGoal === 'number') window.monthlySavingsGoal = data.monthlySavingsGoal;
+                    window.renderDashboard();
+                    window.renderGoals();
+                } else {
+                    // Toda conta nova começa 100% zerada e isolada para o próprio usuário
+                    window.transactions = [];
+                    window.savingsGoals = [];
+                    window.monthlySavingsGoal = 1000;
+                    saveUserFinancialsToCloud();
+                    window.renderDashboard();
+                    window.renderGoals();
+                }
+            }, (err) => console.error('Erro ao ler finanças:', err));
+        }
+
+        window.saveUserToCloud = saveUserToCloud;
+        window.saveUserFinancialsToCloud = saveUserFinancialsToCloud;
+        window.loadUserFinancialsFromCloud = loadUserFinancialsFromCloud;
+        initCloudStorage();
+    </script>
+
+    <script>
+        // ==========================================
+        // ESTADO GLOBAL DO SISTEMA CASHCORE
+        // ==========================================
+        window.currentUser = null;
+        window.monthlySavingsGoal = 1000;
+
+        function setLanguage(lang) {
+            currentLang = lang;
+            ['pt', 'en', 'es', 'fr', 'it'].forEach(code => {
+                const btn = document.getElementById(`lang-btn-${code}`);
+                if (!btn) return;
+                btn.className = code === lang
+                    ? 'px-2 py-1 rounded-lg text-[11px] font-mono font-bold transition-all bg-emerald-500 text-slate-950'
+                    : 'px-2 py-1 rounded-lg text-[11px] font-mono font-bold transition-all text-slate-400 hover:text-white';
+            });
+
+            const dict = translations[lang] || translations.pt;
+            document.querySelectorAll('[data-i18n]').forEach(el => {
+                const key = el.getAttribute('data-i18n');
+                if (dict[key]) el.textContent = dict[key];
+            });
+        }
+
+        // Funções utilitárias de data declaradas antes do uso nos dados iniciais
+        function getTodayISO() {
+            const now = new Date();
+            return now.toISOString().split('T')[0];
+        }
+
+        function getCurrentMonthISO() {
+            const now = new Date();
+            return now.toISOString().slice(0, 7);
+        }
+
+        function formatDateBR(isoDate) {
+            if (!isoDate) return '';
+            const [y, m, d] = isoDate.split('-');
+            return `${d}/${m}/${y}`;
+        }
+
+        function formatCurrency(value) {
+            if (privacyMode) return 'R$ •••••';
+            return value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+        }
+
+        // Dados financeiros iniciais de demonstração
+        const defaultTransactions = [
+            { id: 1, type: 'income', desc: 'Salário Mensal', amount: 4500.00, category: 'Salário / Renda', date: getCurrentMonthISO() + '-05', recurring: true },
+            { id: 2, type: 'expense', desc: 'Aluguel e Condomínio', amount: 1450.00, category: 'Moradia & Contas', date: getCurrentMonthISO() + '-07', recurring: true },
+            { id: 3, type: 'expense', desc: 'Supermercado Semanal', amount: 420.50, category: 'Alimentação', date: getCurrentMonthISO() + '-10', recurring: false },
+            { id: 4, type: 'expense', desc: 'Internet Fibra + Streaming', amount: 169.90, category: 'Lazer & Assinaturas', date: getCurrentMonthISO() + '-12', recurring: true },
+            { id: 5, type: 'income', desc: 'Projeto Freelance', amount: 850.00, category: 'Salário / Renda', date: getCurrentMonthISO() + '-15', recurring: false },
+            { id: 6, type: 'expense', desc: 'Combustível e Transporte', amount: 230.00, category: 'Transporte', date: getCurrentMonthISO() + '-18', recurring: false }
+        ];
+
+        // Inicia sempre zerado para garantir privacidade total entre contas
+        window.transactions = [];
+        window.savingsGoals = [];
+
+        // Inicialização da página
+        document.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('month-filter').value = getCurrentMonthISO();
+            document.getElementById('tx-date').value = getTodayISO();
+            if (window.lucide) lucide.createIcons();
+        });
+
+        // ==========================================
+        // AUTENTICAÇÃO, CADASTRO E FILA DE ESPERA
+        // ==========================================
+        function switchAuthTab(tab) {
+            const formLogin = document.getElementById('form-login');
+            const formRegister = document.getElementById('form-register');
+            const waitingRoom = document.getElementById('waiting-room');
+            const btnLogin = document.getElementById('tab-btn-login');
+            const btnRegister = document.getElementById('tab-btn-register');
+
+            waitingRoom.classList.add('hidden');
+
+            if (tab === 'login') {
+                formLogin.classList.remove('hidden');
+                formRegister.classList.add('hidden');
+                btnLogin.className = 'py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold transition-all bg-slate-800 text-white shadow';
+                btnRegister.className = 'py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold transition-all text-slate-400 hover:text-slate-200';
+            } else {
+                formLogin.classList.add('hidden');
+                formRegister.classList.remove('hidden');
+                btnRegister.className = 'py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold transition-all bg-slate-800 text-white shadow';
+                btnLogin.className = 'py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold transition-all text-slate-400 hover:text-slate-200';
+            }
+        }
+
+        function backToAuthTabs() {
+            document.getElementById('auth-tabs').classList.remove('hidden');
+            switchAuthTab('login');
+        }
+
+        function toggleInputVisibility(inputId) {
+            const input = document.getElementById(inputId);
+            input.type = input.type === 'password' ? 'text' : 'password';
+        }
+
+        function evaluatePasswordStrength(pwd) {
+            const bar1 = document.getElementById('pwd-bar-1');
+            const bar2 = document.getElementById('pwd-bar-2');
+            const bar3 = document.getElementById('pwd-bar-3');
+            const label = document.getElementById('pwd-strength-label');
+
+            let score = 0;
+            if (pwd.length >= 8) score++;
+            if (/[A-Z]/.test(pwd)) score++;
+            if ((/[0-9]/.test(pwd) && /[^A-Za-z0-9]/.test(pwd)) || (/[0-9]/.test(pwd) && pwd.length >= 10)) score++;
+
+            bar1.className = 'flex-1 rounded-full bg-slate-800 transition-colors';
+            bar2.className = 'flex-1 rounded-full bg-slate-800 transition-colors';
+            bar3.className = 'flex-1 rounded-full bg-slate-800 transition-colors';
+
+            if (!pwd) {
+                label.textContent = 'Digite uma senha com 8+ caracteres, letra maiúscula e número.';
+                label.className = 'text-[11px] text-slate-500 mt-1';
+                return 0;
+            }
+
+            if (score <= 1) {
+                bar1.classList.replace('bg-slate-800', 'bg-rose-500');
+                label.textContent = 'Senha fraca — adicione letra maiúscula, número e 8+ caracteres.';
+                label.className = 'text-[11px] text-rose-400 mt-1';
+            } else if (score === 2) {
+                bar1.classList.replace('bg-slate-800', 'bg-amber-400');
+                bar2.classList.replace('bg-slate-800', 'bg-amber-400');
+                label.textContent = 'Senha média — boa, mas pode ficar ainda mais forte.';
+                label.className = 'text-[11px] text-amber-400 mt-1';
+            } else {
+                bar1.classList.replace('bg-slate-800', 'bg-emerald-400');
+                bar2.classList.replace('bg-slate-800', 'bg-emerald-400');
+                bar3.classList.replace('bg-slate-800', 'bg-emerald-400');
+                label.textContent = 'Senha forte — excelente nível de proteção!';
+                label.className = 'text-[11px] text-emerald-400 mt-1';
+            }
+            return score;
+        }
+
+        function handleRegisterSubmit(event) {
+            event.preventDefault();
+            const name = document.getElementById('reg-name').value.trim();
+            const email = document.getElementById('reg-email').value.trim().toLowerCase();
+            const pwd = document.getElementById('reg-password').value;
+            const reason = document.getElementById('reg-reason').value.trim();
+
+            if (pwd.length < 8 || !/[A-Z]/.test(pwd) || !/[0-9]/.test(pwd)) {
+                showToast('Use uma senha com 8+ caracteres, 1 letra maiúscula e 1 número.');
+                return;
+            }
+
+            const existing = window.usersRegistry.find(u => u.email === email);
+            if (!existing) {
+                const newUser = {
+                    id: 'usr-' + Date.now(),
+                    name,
+                    email,
+                    role: 'member',
+                    status: 'pending',
+                    reason: reason || 'Sem observação informada.',
+                    date: getTodayISO()
+                };
+                window.usersRegistry.unshift(newUser);
+                if (window.saveUserToCloud) window.saveUserToCloud(newUser);
+            }
+
+            const protocolCode = '#CC-' + Math.floor(1000 + Math.random() * 9000);
+            document.getElementById('wait-protocol').textContent = protocolCode;
+            document.getElementById('wait-name').textContent = name;
+            document.getElementById('wait-email').textContent = email;
+
+            document.getElementById('auth-tabs').classList.add('hidden');
+            document.getElementById('form-register').classList.add('hidden');
+            document.getElementById('waiting-room').classList.remove('hidden');
+            showToast('Solicitação enviada e salva na nuvem para análise!');
+        }
+
+        function handleLoginSubmit(event) {
+            event.preventDefault();
+            const email = document.getElementById('login-email').value.trim().toLowerCase();
+            const foundUser = window.usersRegistry.find(u => u.email === email);
+
+            if (!foundUser) {
+                showToast('E-mail não encontrado. Clique em "Solicitar Acesso" primeiro.');
+                return;
+            }
+
+            if (foundUser.status === 'pending') {
+                document.getElementById('wait-protocol').textContent = '#CC-PEND';
+                document.getElementById('wait-name').textContent = foundUser.name;
+                document.getElementById('wait-email').textContent = foundUser.email;
+                document.getElementById('auth-tabs').classList.add('hidden');
+                document.getElementById('form-login').classList.add('hidden');
+                document.getElementById('waiting-room').classList.remove('hidden');
+                showToast('Seu cadastro ainda aguarda aprovação da criadora.');
+                return;
+            }
+
+            if (foundUser.status === 'blocked') {
+                showToast('Acesso bloqueado pela administração do CashCore.');
+                return;
+            }
+
+            openSession(foundUser);
+        }
+
+        function enterAsAdmin() {
+            const adminUser = window.usersRegistry.find(u => u.role === 'admin') || window.defaultAdminUser;
+            openSession(adminUser);
+            showToast('Bem-vinda, Criadora! Painel Admin liberado.');
+        }
+
+        function enterAsMember() {
+            const memberUser = window.usersRegistry.find(u => u.role === 'member' && u.status === 'approved') || window.usersRegistry[0];
+            openSession(memberUser);
+            showToast(`Sessão iniciada como ${memberUser.name}`);
+        }
+
+        function openSession(user) {
+            window.currentUser = user;
+            // Garante estado zerado antes de carregar os dados exclusivos deste usuário
+            window.transactions = [];
+            window.savingsGoals = [];
+            window.monthlySavingsGoal = 1000;
+
+            document.getElementById('auth-portal').classList.add('hidden');
+            document.getElementById('app-dashboard').classList.remove('hidden');
+
+            const controls = document.getElementById('header-controls');
+            controls.classList.remove('hidden');
+            controls.classList.add('flex');
+
+            // Atualiza dados do perfil no cabeçalho interno
+            const initials = user.name.split(' ').map(n => n[0]).slice(0, 2).join('').toUpperCase();
+            document.getElementById('user-avatar').textContent = initials;
+            document.getElementById('user-greeting').textContent = `Olá, ${user.name}`;
+            document.getElementById('user-email-display').textContent = user.email;
+
+            const badge = document.getElementById('user-badge');
+            const adminTabBtn = document.getElementById('main-tab-admin');
+
+            if (user.role === 'admin') {
+                badge.textContent = 'Criadora • Admin';
+                badge.className = 'px-2 py-0.5 rounded-md text-[10px] font-mono font-bold uppercase bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
+                adminTabBtn.classList.remove('hidden');
+            } else {
+                badge.textContent = 'Membro Aprovado';
+                badge.className = 'px-2 py-0.5 rounded-md text-[10px] font-mono font-bold uppercase bg-cyan-500/15 text-cyan-300 border border-cyan-500/30';
+                adminTabBtn.classList.add('hidden');
+            }
+
+            if (window.loadUserFinancialsFromCloud) {
+                window.loadUserFinancialsFromCloud(user.email);
+            }
+
+            switchMainTab('overview');
+            renderDashboard();
+            renderGoals();
+            renderAdminPanel();
+        }
+
+        function handleLogout() {
+            window.currentUser = null;
+            document.getElementById('app-dashboard').classList.add('hidden');
+            document.getElementById('auth-portal').classList.remove('hidden');
+            const controls = document.getElementById('header-controls');
+            controls.classList.add('hidden');
+            controls.classList.remove('flex');
+            backToAuthTabs();
+            showToast('Sessão encerrada com segurança.');
+        }
+
+        // ==========================================
+        // NAVEGAÇÃO ENTRE ABAS DO DASHBOARD
+        // ==========================================
+        function switchMainTab(tab) {
+            const views = ['overview', 'goals', 'admin'];
+            views.forEach(v => {
+                document.getElementById(`view-${v}`).classList.add('hidden');
+                const btn = document.getElementById(`main-tab-${v}`);
+                btn.className = 'px-3.5 py-2 rounded-lg text-xs font-semibold text-slate-400 hover:text-slate-200 flex items-center gap-1.5 transition-all';
+            });
+
+            document.getElementById(`view-${tab}`).classList.remove('hidden');
+            const activeBtn = document.getElementById(`main-tab-${tab}`);
+            activeBtn.className = 'px-3.5 py-2 rounded-lg text-xs font-semibold bg-slate-800 text-white shadow flex items-center gap-1.5 transition-all';
+
+            if (tab === 'overview') renderDashboard();
+            if (tab === 'goals') renderGoals();
+            if (tab === 'admin') renderAdminPanel();
+        }
+
+        // ==========================================
+        // PAINEL ADMIN DA CRIADORA (APROVAR / RECUSAR)
+        // ==========================================
+        window.renderAdminPanel = function renderAdminPanel() {
+            const listEl = document.getElementById('admin-users-list');
+            const pendingCount = window.usersRegistry.filter(u => u.status === 'pending').length;
+            const approvedCount = window.usersRegistry.filter(u => u.status === 'approved').length;
+
+            document.getElementById('pending-counter-badge').textContent = pendingCount;
+            document.getElementById('admin-stat-pending').textContent = pendingCount;
+            document.getElementById('admin-stat-approved').textContent = approvedCount;
+
+            listEl.innerHTML = window.usersRegistry.map(user => {
+                let statusBadge = '';
+                if (user.status === 'pending') {
+                    statusBadge = '<span class="px-2.5 py-1 rounded-full text-[10px] font-mono font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30">PENDENTE</span>';
+                } else if (user.status === 'approved') {
+                    statusBadge = '<span class="px-2.5 py-1 rounded-full text-[10px] font-mono font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">APROVADO</span>';
+                } else {
+                    statusBadge = '<span class="px-2.5 py-1 rounded-full text-[10px] font-mono font-bold bg-rose-500/15 text-rose-300 border border-rose-500/30">BLOQUEADO</span>';
+                }
+
+                const actionButtons = user.role === 'admin'
+                    ? '<span class="text-xs font-mono text-slate-500">Conta Principal</span>'
+                    : `
+                        <div class="flex items-center gap-2">
+                            ${user.status !== 'approved' ? `
+                                <button onclick="updateUserStatus('${user.id}', 'approved')" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-500 text-slate-950 hover:bg-emerald-400 transition-colors">
+                                    Aprovar
+                                </button>
+                            ` : ''}
+                            ${user.status !== 'blocked' ? `
+                                <button onclick="updateUserStatus('${user.id}', 'blocked')" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-rose-500/15 text-rose-300 border border-rose-500/30 hover:bg-rose-500/25 transition-colors">
+                                    Bloquear
+                                </button>
+                            ` : ''}
+                        </div>
+                    `;
+
+                return `
+                    <div class="bg-slate-950/90 border border-slate-800 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div class="space-y-1">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="font-bold text-sm text-white">${user.name}</span>
+                                <span class="text-xs font-mono text-slate-400">${user.email}</span>
+                                ${statusBadge}
+                            </div>
+                            <p class="text-xs text-slate-400"><strong class="text-slate-300">Motivo:</strong> ${user.reason}</p>
+                            <p class="text-[11px] text-slate-500 font-mono">Solicitado em ${formatDateBR(user.date)}</p>
+                        </div>
+                        <div class="shrink-0">
+                            ${actionButtons}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function updateUserStatus(userId, newStatus) {
+            const target = window.usersRegistry.find(u => u.id === userId);
+            if (!target) return;
+            target.status = newStatus;
+            if (window.saveUserToCloud) window.saveUserToCloud(target);
+            renderAdminPanel();
+            showToast(newStatus === 'approved' ? `Acesso de ${target.name} aprovado!` : `Acesso de ${target.name} bloqueado.`);
+        }
+
+        // ==========================================
+        // DASHBOARD FINANCEIRO, GRÁFICOS E EXTRATO
+        // ==========================================
+        function togglePrivacyMode() {
+            privacyMode = !privacyMode;
+            const icon = document.getElementById('privacy-icon');
+            icon.setAttribute('data-lucide', privacyMode ? 'eye-off' : 'eye');
+            if (window.lucide) lucide.createIcons();
+            renderDashboard();
+            renderGoals();
+            showToast(privacyMode ? 'Modo privacidade ativado.' : 'Valores visíveis novamente.');
+        }
+
+        function clearMonthFilter() {
+            document.getElementById('month-filter').value = '';
+            renderDashboard();
+        }
+
+        function addTransaction(event) {
+            event.preventDefault();
+            const type = document.querySelector('input[name="tx-type"]:checked').value;
+            const desc = document.getElementById('tx-desc').value.trim();
+            const amount = parseFloat(document.getElementById('tx-amount').value);
+            const date = document.getElementById('tx-date').value;
+            const category = document.getElementById('tx-category').value;
+            const recurring = document.getElementById('tx-recurring').checked;
+
+            if (!desc || isNaN(amount) || amount <= 0) return;
+
+            window.transactions.unshift({
+                id: Date.now(),
+                type,
+                desc,
+                amount,
+                date,
+                category,
+                recurring
+            });
+
+            document.getElementById('tx-desc').value = '';
+            document.getElementById('tx-amount').value = '';
+            document.getElementById('tx-recurring').checked = false;
+
+            if (window.saveUserFinancialsToCloud) window.saveUserFinancialsToCloud();
+            renderDashboard();
+            showToast('Lançamento registrado no CashCore!');
+        }
+
+        function deleteTransaction(id) {
+            window.transactions = window.transactions.filter(t => t.id !== id);
+            if (window.saveUserFinancialsToCloud) window.saveUserFinancialsToCloud();
+            renderDashboard();
+            showToast('Registro removido.');
+        }
+
+        function importRecurringFromPrevious() {
+            const selectedMonth = document.getElementById('month-filter').value || getCurrentMonthISO();
+            const recurringItems = window.transactions.filter(t => t.recurring);
+            let added = 0;
+
+            recurringItems.forEach(item => {
+                const alreadyExists = window.transactions.some(
+                    t => t.desc === item.desc && t.date.startsWith(selectedMonth)
+                );
+                if (!alreadyExists) {
+                    const day = item.date.split('-')[2] || '05';
+                    window.transactions.unshift({
+                        ...item,
+                        id: Date.now() + Math.random(),
+                        date: `${selectedMonth}-${day}`
+                    });
+                    added++;
+                }
+            });
+
+            if (added > 0 && window.saveUserFinancialsToCloud) window.saveUserFinancialsToCloud();
+            renderDashboard();
+            showToast(added > 0 ? `${added} lançamento(s) fixo(s) importado(s)!` : 'Todos os itens fixos já estão neste mês.');
+        }
+
+        function openGoalModal() {
+            document.getElementById('monthly-goal-input').value = window.monthlySavingsGoal;
+            const modal = document.getElementById('goal-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeGoalModal() {
+            const modal = document.getElementById('goal-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function saveMonthlyGoal(event) {
+            event.preventDefault();
+            const parsed = parseFloat(document.getElementById('monthly-goal-input').value);
+            if (!isNaN(parsed) && parsed > 0) {
+                window.monthlySavingsGoal = parsed;
+                if (window.saveUserFinancialsToCloud) window.saveUserFinancialsToCloud();
+                renderDashboard();
+                closeGoalModal();
+                showToast('Meta mensal atualizada!');
+            }
+        }
+
+        window.renderDashboard = function renderDashboard() {
+            const monthFilter = document.getElementById('month-filter').value;
+            const searchQuery = document.getElementById('search-input').value.toLowerCase();
+            const typeFilter = document.getElementById('type-filter').value;
+            const catFilter = document.getElementById('category-filter').value;
+
+            // Filtra por mês para os cards principais
+            const monthTransactions = monthFilter
+                ? window.transactions.filter(t => t.date.startsWith(monthFilter))
+                : window.transactions;
+
+            const income = monthTransactions.filter(t => t.type === 'income').reduce((acc, t) => acc + t.amount, 0);
+            const expense = monthTransactions.filter(t => t.type === 'expense').reduce((acc, t) => acc + t.amount, 0);
+            const balance = income - expense;
+
+            document.getElementById('card-income').textContent = formatCurrency(income);
+            document.getElementById('card-expense').textContent = formatCurrency(expense);
+            const balanceEl = document.getElementById('card-balance');
+            balanceEl.textContent = formatCurrency(balance);
+            balanceEl.className = `text-2xl font-extrabold font-mono ${balance >= 0 ? 'text-white' : 'text-rose-400'}`;
+
+            // Atualiza meta mensal
+            const saved = Math.max(0, balance);
+            const pct = Math.min(100, Math.round((saved / window.monthlySavingsGoal) * 100));
+            document.getElementById('card-goal-percent').textContent = `${pct}%`;
+            document.getElementById('card-goal-target').textContent = `de ${formatCurrency(window.monthlySavingsGoal)}`;
+            document.getElementById('card-goal-bar').style.width = `${pct}%`;
+
+            // Filtra lista detalhada
+            const filteredList = monthTransactions.filter(t => {
+                const matchesSearch = t.desc.toLowerCase().includes(searchQuery);
+                const matchesType =
+                    typeFilter === 'all' ||
+                    (typeFilter === 'recurring' && t.recurring) ||
+                    t.type === typeFilter;
+                const matchesCat = catFilter === 'all' || t.category === catFilter;
+                return matchesSearch && matchesType && matchesCat;
+            });
+
+            const listEl = document.getElementById('transactions-list');
+            if (filteredList.length === 0) {
+                listEl.innerHTML = `<div class="py-8 text-center text-xs text-slate-500">Nenhuma movimentação encontrada para os filtros selecionados.</div>`;
+            } else {
+                listEl.innerHTML = filteredList.map(t => `
+                    <div class="py-3.5 flex items-center justify-between gap-3 hover:bg-slate-800/30 px-2 rounded-xl transition-colors">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <div class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${t.type === 'income' ? 'bg-emerald-500/10 text-emerald-400' : 'bg-rose-500/10 text-rose-400'}">
+                                <i data-lucide="${t.type === 'income' ? 'arrow-up-right' : 'arrow-down-right'}" class="w-4 h-4"></i>
+                            </div>
+                            <div class="min-w-0">
+                                <div class="flex items-center gap-2">
+                                    <p class="text-sm font-semibold text-white truncate">${t.desc}</p>
+                                    ${t.recurring ? '<span class="px-1.5 py-0.5 rounded text-[10px] font-mono bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">Fixo</span>' : ''}
+                                </div>
+                                <p class="text-xs text-slate-400">${t.category} • ${formatDateBR(t.date)}</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-3 shrink-0">
+                            <span class="text-sm font-bold font-mono ${t.type === 'income' ? 'text-emerald-400' : 'text-rose-400'}">
+                                ${t.type === 'income' ? '+' : '-'} ${formatCurrency(t.amount)}
+                            </span>
+                            <button onclick="deleteTransaction(${t.id})" title="Excluir" class="p-1.5 text-slate-500 hover:text-rose-400 transition-colors">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>
+                `).join('');
+            }
+
+            if (window.lucide) lucide.createIcons();
+            updateCharts(monthTransactions);
+        }
+
+        function updateCharts(monthTransactions) {
+            if (!window.Chart) return;
+
+            // Gráfico 1: Despesas por categoria
+            const expenseByCat = {};
+            monthTransactions.filter(t => t.type === 'expense').forEach(t => {
+                expenseByCat[t.category] = (expenseByCat[t.category] || 0) + t.amount;
+            });
+
+            const catCtx = document.getElementById('categoryChart');
+            if (categoryChartInstance) categoryChartInstance.destroy();
+            categoryChartInstance = new Chart(catCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: Object.keys(expenseByCat).length ? Object.keys(expenseByCat) : ['Sem gastos'],
+                    datasets: [{
+                        data: Object.values(expenseByCat).length ? Object.values(expenseByCat) : [1],
+                        backgroundColor: Object.values(expenseByCat).length
+                            ? ['#10b981', '#06b6d4', '#f43f5e', '#f59e0b', '#8b5cf6', '#ec4899']
+                            : ['#1e293b'],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'bottom', labels: { color: '#94a3b8', font: { size: 11 } } }
+                    }
+                }
+            });
+
+            // Gráfico 2: Evolução Mensal
+            const evoCtx = document.getElementById('evolutionChart');
+            if (evolutionChartInstance) evolutionChartInstance.destroy();
+            const currentIncome = monthTransactions.filter(t => t.type === 'income').reduce((a, b) => a + b.amount, 0);
+            const currentExpense = monthTransactions.filter(t => t.type === 'expense').reduce((a, b) => a + b.amount, 0);
+
+            evolutionChartInstance = new Chart(evoCtx, {
+                type: 'bar',
+                data: {
+                    labels: ['Mês -2', 'Mês -1', 'Período Atual'],
+                    datasets: [
+                        {
+                            label: 'Entradas',
+                            data: [4200, 4800, currentIncome],
+                            backgroundColor: '#10b981',
+                            borderRadius: 6
+                        },
+                        {
+                            label: 'Saídas',
+                            data: [2900, 3150, currentExpense],
+                            backgroundColor: '#f43f5e',
+                            borderRadius: 6
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: { ticks: { color: '#94a3b8' }, grid: { display: false } },
+                        y: { ticks: { color: '#94a3b8' }, grid: { color: '#1e293b' } }
+                    },
+                    plugins: {
+                        legend: { position: 'bottom', labels: { color: '#94a3b8', font: { size: 11 } } }
+                    }
+                }
+            });
+        }
+
+        // ==========================================
+        // COFRINHO DE OBJETIVOS
+        // ==========================================
+        function addGoal(event) {
+            event.preventDefault();
+            const title = document.getElementById('goal-title').value.trim();
+            const target = parseFloat(document.getElementById('goal-target').value);
+            if (!title || isNaN(target) || target <= 0) return;
+
+            window.savingsGoals.push({ id: Date.now(), title, current: 0, target });
+            document.getElementById('goal-title').value = '';
+            document.getElementById('goal-target').value = '';
+            if (window.saveUserFinancialsToCloud) window.saveUserFinancialsToCloud();
+            renderGoals();
+            showToast('Nova meta criada no cofrinho!');
+        }
+
+        function depositGoal(id, amount) {
+            const goal = window.savingsGoals.find(g => g.id === id);
+            if (!goal) return;
+            goal.current = Math.max(0, goal.current + amount);
+            if (window.saveUserFinancialsToCloud) window.saveUserFinancialsToCloud();
+            renderGoals();
+            showToast(amount > 0 ? `+ R$ ${amount} guardado na meta!` : 'Valor ajustado.');
+        }
+
+        window.renderGoals = function renderGoals() {
+            const grid = document.getElementById('goals-grid');
+            grid.innerHTML = window.savingsGoals.map(g => {
+                const pct = Math.min(100, Math.round((g.current / g.target) * 100));
+                return `
+                    <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-5 space-y-4">
+                        <div class="flex items-center justify-between">
+                            <h4 class="font-bold text-white text-sm">${g.title}</h4>
+                            <span class="text-xs font-mono font-bold text-cyan-400">${pct}%</span>
+                        </div>
+                        <div>
+                            <div class="flex justify-between text-xs font-mono text-slate-400 mb-1.5">
+                                <span>${formatCurrency(g.current)}</span>
+                                <span>${formatCurrency(g.target)}</span>
+                            </div>
+                            <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden">
+                                <div class="h-full bg-gradient-to-r from-emerald-400 to-cyan-400 rounded-full transition-all" style="width: ${pct}%"></div>
+                            </div>
+                        </div>
+                        <div class="flex gap-2 pt-1">
+                            <button onclick="depositGoal(${g.id}, 50)" class="flex-1 py-1.5 rounded-xl text-xs font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 hover:bg-emerald-500/25 transition-colors">
+                                + R$ 50
+                            </button>
+                            <button onclick="depositGoal(${g.id}, 200)" class="flex-1 py-1.5 rounded-xl text-xs font-semibold bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 hover:bg-cyan-500/25 transition-colors">
+                                + R$ 200
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // ==========================================
+        // EXPORTAÇÃO E MODAL DE CONFIRMAÇÃO
+        // ==========================================
+        function exportToCSV() {
+            const rows = [['Data', 'Tipo', 'Descrição', 'Categoria', 'Valor', 'Fixo']];
+            window.transactions.forEach(t => {
+                rows.push([t.date, t.type === 'income' ? 'Entrada' : 'Saída', t.desc, t.category, t.amount, t.recurring ? 'Sim' : 'Não']);
+            });
+            const csvContent = 'data:text/csv;charset=utf-8,' + rows.map(e => e.join(';')).join('\n');
+            const encodedUri = encodeURI(csvContent);
+            const link = document.createElement('a');
+            link.setAttribute('href', encodedUri);
+            link.setAttribute('download', `cashcore_extrato_${getTodayISO()}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            showToast('Extrato exportado em CSV!');
+        }
+
+        function openConfirmModal(title, desc, onConfirm) {
+            const modal = document.getElementById('confirm-modal');
+            document.getElementById('modal-title').textContent = title;
+            document.getElementById('modal-desc').textContent = desc;
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+
+            document.getElementById('modal-cancel').onclick = () => {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            };
+            document.getElementById('modal-confirm').onclick = () => {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+                onConfirm();
+            };
+        }
+
+        function askResetToDemo() {
+            openConfirmModal('Restaurar dados de exemplo?', 'Isso vai recarregar os lançamentos de demonstração do CashCore.', () => {
+                window.transactions = [...defaultTransactions];
+                if (window.saveUserFinancialsToCloud) window.saveUserFinancialsToCloud();
+                renderDashboard();
+                showToast('Dados de exemplo restaurados!');
+            });
+        }
+
+        function askClearAll() {
+            openConfirmModal('Limpar todos os lançamentos?', 'Todos os registros financeiros atuais serão apagados.', () => {
+                window.transactions = [];
+                if (window.saveUserFinancialsToCloud) window.saveUserFinancialsToCloud();
+                renderDashboard();
+                showToast('Todos os dados foram zerados.');
+            });
+        }
+
+        // Exibe notificação toast
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            const toastMsg = document.getElementById('toast-message');
+            if (!toast || !toastMsg) return;
+            toastMsg.textContent = message;
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 3200);
+        }
+    </script>
+</body>
+</html>
